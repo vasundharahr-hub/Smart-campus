@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Campus Information System – DSCE</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:        #0b0f1a;
+    --surface:   #111827;
+    --card:      #161d2e;
+    --border:    #1f2d45;
+    --accent:    #00d4ff;
+    --accent2:   #7c3aed;
+    --accent3:   #10b981;
+    --warn:      #f59e0b;
+    --danger:    #ef4444;
+    --text:      #e2e8f0;
+    --muted:     #64748b;
+    --radius:    12px;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID BG ── */
+  body::before {
+    content:'';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(11,15,26,.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+  .logo { font-family: var(--font-head); font-size: 1.1rem; font-weight: 800; letter-spacing: .5px; }
+  .logo span { color: var(--accent); }
+  .college-tag { font-size: .7rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+
+  /* ── LAYOUT ── */
+  .shell { display: flex; min-height: calc(100vh - 64px); position: relative; z-index: 1; }
+
+  /* ── SIDEBAR ── */
+  nav {
+    width: 260px; flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 0;
+    position: sticky; top: 64px; height: calc(100vh - 64px);
+    overflow-y: auto;
+  }
+  nav h3 { font-family: var(--font-head); font-size: .65rem; letter-spacing: 2px;
+            color: var(--muted); padding: 0 1.5rem 1rem; text-transform: uppercase; }
+  .nav-item {
+    display: flex; align-items: center; gap: .75rem;
+    padding: .65rem 1.5rem; cursor: pointer;
+    transition: background .15s, color .15s;
+    font-size: .78rem; color: var(--muted);
+    border-left: 3px solid transparent;
+  }
+  .nav-item:hover { background: rgba(0,212,255,.05); color: var(--text); }
+  .nav-item.active { background: rgba(0,212,255,.08); color: var(--accent); border-left-color: var(--accent); }
+  .nav-item .num {
+    background: var(--card); border: 1px solid var(--border);
+    width: 24px; height: 24px; border-radius: 6px;
+    display: grid; place-items: center; font-size: .7rem; flex-shrink: 0;
+  }
+  .nav-item.active .num { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+  /* ── MAIN ── */
+  main { flex: 1; padding: 2.5rem; overflow-x: hidden; }
+
+  /* ── HERO (dashboard) ── */
+  .hero { margin-bottom: 2.5rem; animation: fadeIn .5s ease; }
+  .hero h1 { font-family: var(--font-head); font-size: 2.2rem; font-weight: 800; line-height: 1.2; }
+  .hero h1 span { color: var(--accent); }
+  .hero p { color: var(--muted); font-size: .82rem; margin-top: .5rem; }
+
+  .module-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.2rem;
+    animation: fadeIn .6s ease;
+  }
+  .module-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.4rem;
+    cursor: pointer; transition: border-color .2s, transform .2s, box-shadow .2s;
+  }
+  .module-card:hover {
+    border-color: var(--accent); transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(0,212,255,.1);
+  }
+  .module-card .icon { font-size: 1.8rem; margin-bottom: .75rem; }
+  .module-card h3 { font-family: var(--font-head); font-size: .9rem; font-weight: 700; margin-bottom: .3rem; }
+  .module-card p { font-size: .72rem; color: var(--muted); line-height: 1.5; }
+  .module-card .tag {
+    display: inline-block; margin-top: .75rem; font-size: .65rem;
+    padding: .2rem .5rem; border-radius: 4px; border: 1px solid var(--border); color: var(--muted);
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; animation: fadeIn .35s ease; }
+  .page.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .page-header {
+    display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem;
+    padding-bottom: 1.2rem; border-bottom: 1px solid var(--border);
+  }
+  .page-header .back-btn {
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--muted); padding: .4rem .75rem; border-radius: 8px;
+    cursor: pointer; font-family: var(--font-mono); font-size: .75rem; transition: color .15s;
+  }
+  .page-header .back-btn:hover { color: var(--text); }
+  .page-header h2 { font-family: var(--font-head); font-size: 1.4rem; font-weight: 700; }
+  .page-header .badge {
+    background: rgba(0,212,255,.1); color: var(--accent);
+    border: 1px solid rgba(0,212,255,.2); padding: .25rem .6rem;
+    border-radius: 6px; font-size: .65rem; letter-spacing: 1px; text-transform: uppercase;
+  }
+
+  /* ── FORMS ── */
+  .form-panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 2rem; max-width: 560px;
+  }
+  .form-row { margin-bottom: 1.2rem; }
+  label { display: block; font-size: .72rem; color: var(--muted); margin-bottom: .4rem; letter-spacing: .5px; text-transform: uppercase; }
+  input[type=text], input[type=number] {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: .65rem 1rem;
+    color: var(--text); font-family: var(--font-mono); font-size: .85rem;
+    outline: none; transition: border-color .15s;
+  }
+  input:focus { border-color: var(--accent); }
+  .btn {
+    background: var(--accent); color: var(--bg);
+    border: none; padding: .65rem 1.5rem; border-radius: 8px;
+    font-family: var(--font-mono); font-size: .82rem; font-weight: 500;
+    cursor: pointer; transition: opacity .15s, transform .1s;
+  }
+  .btn:hover { opacity: .85; }
+  .btn:active { transform: scale(.98); }
+  .btn-ghost {
+    background: transparent; color: var(--text); border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-green  { background: var(--accent3); color: #fff; }
+
+  /* ── RESULT PANEL ── */
+  .result-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.5rem; margin-top: 1.5rem;
+    font-size: .82rem; line-height: 1.8;
+  }
+  .result-panel h4 { font-family: var(--font-head); font-size: .85rem; color: var(--accent); margin-bottom: 1rem; }
+
+  .kv { display: flex; gap: 1rem; margin-bottom: .4rem; }
+  .kv .k { color: var(--muted); min-width: 140px; }
+  .kv .v { color: var(--text); font-weight: 500; }
+
+  .grade-badge {
+    display: inline-block; font-family: var(--font-head); font-size: 2.5rem; font-weight: 800;
+    padding: .5rem 1.2rem; border-radius: 10px; margin: .5rem 0;
+  }
+  .grade-A { background: rgba(16,185,129,.15); color: #10b981; }
+  .grade-B { background: rgba(0,212,255,.12); color: var(--accent); }
+  .grade-C { background: rgba(245,158,11,.12); color: var(--warn); }
+  .grade-D { background: rgba(124,58,237,.12); color: #a78bfa; }
+  .grade-F { background: rgba(239,68,68,.12); color: var(--danger); }
+
+  /* ── COURSE ENROLLMENT ── */
+  .course-list { margin-top: 1.5rem; }
+  .course-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: .75rem 1rem; margin-bottom: .5rem;
+    animation: fadeIn .3s ease;
+  }
+  .course-row .c-name { font-weight: 500; font-size: .85rem; }
+  .course-row .c-cred { color: var(--accent); font-size: .8rem; }
+  .course-row .remove { background: none; border: none; color: var(--danger); cursor: pointer; font-size: .9rem; }
+  .progress-bar { height: 6px; background: var(--border); border-radius: 3px; margin-top: 1rem; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width .4s ease; }
+  .slot-counter { font-size: .72rem; color: var(--muted); margin-top: .4rem; }
+
+  /* ── STUDENT RECORDS TABLE ── */
+  table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+  thead tr { background: var(--surface); }
+  th { text-align: left; padding: .75rem 1rem; color: var(--muted); font-size: .7rem;
+       letter-spacing: 1px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  td { padding: .75rem 1rem; border-bottom: 1px solid rgba(31,45,69,.6); }
+  tr:hover td { background: rgba(0,212,255,.03); }
+  .badge-pill {
+    display: inline-block; padding: .15rem .5rem; border-radius: 20px;
+    font-size: .7rem; background: rgba(0,212,255,.1); color: var(--accent); border: 1px solid rgba(0,212,255,.2);
+  }
+
+  /* ── SORT SEARCH ── */
+  .ids-grid { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+  .id-chip {
+    background: var(--card); border: 1px solid var(--border);
+    padding: .35rem .75rem; border-radius: 6px; font-size: .8rem;
+    transition: background .2s, border-color .2s;
+  }
+  .id-chip.highlight { background: rgba(0,212,255,.15); border-color: var(--accent); color: var(--accent); }
+  .algo-box {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.2rem; margin-top: 1rem;
+  }
+  .algo-box h4 { font-family: var(--font-head); font-size: .8rem; color: var(--muted); margin-bottom: .75rem; }
+
+  /* ── FEE ── */
+  .fee-breakdown {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.5rem; margin-top: 1.5rem;
+  }
+  .fee-row { display: flex; justify-content: space-between; padding: .5rem 0;
+             border-bottom: 1px solid var(--border); font-size: .83rem; }
+  .fee-row:last-of-type { border: none; }
+  .fee-total { font-family: var(--font-head); font-size: 1.3rem; color: var(--accent); font-weight: 800; }
+
+  /* ── FILE RECORDS ── */
+  .file-viz { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .file-viz .file-header {
+    background: var(--surface); padding: .6rem 1rem; font-size: .7rem;
+    color: var(--muted); display: flex; align-items: center; gap: .5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ef4444; } .dot-y { background: #f59e0b; } .dot-g { background: #10b981; }
+  .file-content { padding: 1rem; font-size: .78rem; line-height: 2; color: #a8c7fa; }
+  .file-content .comment { color: var(--muted); }
+  .stat-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.5rem; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; text-align: center; }
+  .stat-card .sv { font-family: var(--font-head); font-size: 1.6rem; font-weight: 800; color: var(--accent); }
+  .stat-card .sk { font-size: .7rem; color: var(--muted); margin-top: .25rem; }
+
+  /* ── EVENTS (Q3) ── */
+  .venn-wrap { display: flex; gap: 2rem; flex-wrap: wrap; margin-top: 1.5rem; }
+  .event-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.2rem; min-width: 200px; flex: 1; }
+  .event-box h4 { font-family: var(--font-head); font-size: .78rem; color: var(--muted); margin-bottom: .75rem; }
+  .participant { display: inline-block; background: rgba(124,58,237,.12); color: #a78bfa; border: 1px solid rgba(124,58,237,.2); padding: .2rem .6rem; border-radius: 20px; font-size: .72rem; margin: .2rem; }
+  .participant.common { background: rgba(0,212,255,.12); color: var(--accent); border-color: rgba(0,212,255,.2); }
+  .participant.only-a { background: rgba(16,185,129,.12); color: var(--accent3); border-color: rgba(16,185,129,.2); }
+
+  /* ── CHART PAGE ── */
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem; }
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+  .chart-card h4 { font-family: var(--font-head); font-size: .85rem; color: var(--muted); margin-bottom: 1rem; }
+  .analytics-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .a-stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+  .a-stat .label { font-size: .65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .a-stat .val { font-family: var(--font-head); font-size: 1.1rem; font-weight: 700; margin-top: .3rem; }
+
+  /* ── DIRECTORY PAGE ── */
+  .dir-tree { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; font-size: .8rem; line-height: 2; }
+  .dir-folder { color: var(--warn); }
+  .dir-file   { color: var(--accent3); }
+  .dir-indent { padding-left: 1.5rem; }
+  .dir-empty  { color: var(--danger); }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: .5rem; margin-bottom: 1.5rem; }
+  .tab { background: var(--card); border: 1px solid var(--border); color: var(--muted);
+         padding: .5rem 1rem; border-radius: 8px; cursor: pointer; font-size: .78rem;
+         transition: all .15s; }
+  .tab.active { background: rgba(0,212,255,.1); color: var(--accent); border-color: var(--accent); }
+
+  /* ── NOTICE ── */
+  .notice { padding: .75rem 1rem; border-radius: 8px; font-size: .78rem; margin-bottom: 1rem; }
+  .notice.info { background: rgba(0,212,255,.08); border: 1px solid rgba(0,212,255,.2); color: var(--accent); }
+  .notice.warn { background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.2); color: var(--warn); }
+  .notice.success { background: rgba(16,185,129,.08); border: 1px solid rgba(16,185,129,.2); color: var(--accent3); }
+  .notice.error { background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.2); color: var(--danger); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 768px) {
+    nav { display: none; }
+    main { padding: 1.2rem; }
+    .chart-grid { grid-template-columns: 1fr; }
+    .stat-cards { grid-template-columns: 1fr 1fr; }
+    .analytics-stats { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Smart<span>Campus</span> IS</div>
+    <div class="college-tag">Dayananda Sagar College of Engineering</div>
+  </div>
+  <div style="font-size:.72rem;color:var(--muted)">Lab Programs 1 – 8</div>
+</header>
+
+<div class="shell">
+
+<!-- SIDEBAR -->
+<nav>
+  <h3>Modules</h3>
+  <div class="nav-item active" onclick="showPage('dashboard')">
+    <span class="num">⌂</span> Dashboard
+  </div>
+  <div class="nav-item" onclick="showPage('m1')">
+    <span class="num">1</span> Registration
+  </div>
+  <div class="nav-item" onclick="showPage('m2')">
+    <span class="num">2</span> Enrollment
+  </div>
+  <div class="nav-item" onclick="showPage('m3')">
+    <span class="num">3</span> Records
+  </div>
+  <div class="nav-item" onclick="showPage('m4')">
+    <span class="num">4</span> Sort & Search
+  </div>
+  <div class="nav-item" onclick="showPage('m5')">
+    <span class="num">5</span> Fee Calc
+  </div>
+  <div class="nav-item" onclick="showPage('m6')">
+    <span class="num">6</span> File Handling
+  </div>
+  <div class="nav-item" onclick="showPage('m7')">
+    <span class="num">7</span> Dir Scanning
+  </div>
+  <div class="nav-item" onclick="showPage('m8')">
+    <span class="num">8</span> Analytics
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main>
+
+  <!-- ══ DASHBOARD ══ -->
+  <div id="page-dashboard" class="page active">
+    <div class="hero">
+      <h1>Smart <span>Campus</span><br>Information System</h1>
+      <p>Integrated Python Lab Programs · Modules 1–8 · Interactive Web Version</p>
+    </div>
+    <div class="module-grid">
+      <div class="module-card" onclick="showPage('m1')">
+        <div class="icon">🎓</div>
+        <h3>Student Registration</h3>
+        <p>Enter student details and evaluate grade based on exam score.</p>
+        <span class="tag">if-elif-else</span>
+      </div>
+      <div class="module-card" onclick="showPage('m2')">
+        <div class="icon">📚</div>
+        <h3>Course Enrollment</h3>
+        <p>Add courses with credits, validate input, enforce max 5 limit.</p>
+        <span class="tag">loops · break · continue</span>
+      </div>
+      <div class="module-card" onclick="showPage('m3')">
+        <div class="icon">🗂️</div>
+        <h3>Student Records</h3>
+        <p>Manage records using lists & dicts. Analyse event sets.</p>
+        <span class="tag">list · dict · set</span>
+      </div>
+      <div class="module-card" onclick="showPage('m4')">
+        <div class="icon">🔍</div>
+        <h3>Sort & Search</h3>
+        <p>Bubble/Selection sort student IDs, then linear/binary search.</p>
+        <span class="tag">algorithms</span>
+      </div>
+      <div class="module-card" onclick="showPage('m5')">
+        <div class="icon">💰</div>
+        <h3>Fee Calculation</h3>
+        <p>Calculate total fees using optional parameters in functions.</p>
+        <span class="tag">functions · defaults</span>
+      </div>
+      <div class="module-card" onclick="showPage('m6')">
+        <div class="icon">📄</div>
+        <h3>File Handling</h3>
+        <p>Read/write academic records and generate summary reports.</p>
+        <span class="tag">file I/O</span>
+      </div>
+      <div class="module-card" onclick="showPage('m7')">
+        <div class="icon">📁</div>
+        <h3>Directory Scanning</h3>
+        <p>Simulate folder traversal with custom exception handling.</p>
+        <span class="tag">os · exceptions</span>
+      </div>
+      <div class="module-card" onclick="showPage('m8')">
+        <div class="icon">📊</div>
+        <h3>Performance Analytics</h3>
+        <p>Statistical analysis and bar chart visualisations.</p>
+        <span class="tag">NumPy · Pandas · Charts</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ M1 – REGISTRATION ══ -->
+  <div id="page-m1" class="page">
+    <div class="page-header">
+      <button class="back-btn" onclick="showPage('dashboard')">← Back</button>
+      <h2>Student Registration &amp; Grade Evaluation</h2>
+      <span class="badge">Module 1</span>
+    </div>
+    <div class="form-panel">
+      <div class="form-row">
+        <label>Student Name</label>
+        <input type="text" id="m1-name" placeholder="e.g. Priya Sharma"/>
+      </div>
+      <div class="form-row">
+        <label>Exam Score (0 – 100)</label>
+        <input type="number" id="m1-score" placeholder="e.g. 82" min="0" max="100"/>
+      </div>
+      <button class="btn" onclick="m1Evaluate()">Evaluate Grade</button>
+    </div>
+    <div id="m1-result" style="display:none" class="result-panel">
+      <h4>— Student Report —</h4>
+      <div class="kv"><span class="k">Name</span><span class="v" id="m1r-name"></span></div>
+      <div class="kv"><span class="k">Score</span><span class="v" id="m1r-score"></span></div>
+      <div class="kv"><span class="k">Grade</span>
+        <span class="v"><span id="m1r-grade-badge" class="grade-badge"></span></span>
+      </div>
+      <div class="kv"><span class="k">Performance Remark</span><span class="v" id="m1r-remark"></span></div>
+    </div>
+    <div id="m1-err" class="notice error" style="display:none;margin-top:1rem"></div>
+  </div>
+
+  <!-- ══ M2 – ENROLLMENT ══ -->
+  <div id="page-m2" class="page">
+    <div class="page-header">
+      <button class="back-btn" onclick="showPage('dashboard')">← Back</button>
+      <h2>Course Enrollment Management</h2>
+      <span class="badge">Module 2</span>
+    </div>
+    <div class="form-panel">
+      <div class="notice info">Maximum 5 courses per student. Invalid entries are skipped.</div>
+      <div class="form-row">
+        <label>Course Name</label>
+        <input type="text" id="m2-course" placeholder="e.g. Data Structures"/>
+      </div>
+      <div class="form-row">
+        <label>Credit Value</label>
+        <input type="number" id="m2-credits" placeholder="e.g. 4" min="1"/>
+      </div>
+      <div style="display:flex;gap:.75rem;">
+        <button class="btn" onclick="m2Add()">Add Course</button>
+        <button class="btn btn-ghost" onclick="m2Reset()">Reset</button>
+      </div>
+    </div>
+    <div id="m2-notice" class="notice warn" style="display:none;margin-top:1rem"></div>
+    <div class="course-list" id="m2-list"></div>
+    <div style="max-width:560px">
+      <div class="progress-bar"><div class="progress-fill" id="m2-bar" style="width:0%"></div></div>
+      <div class="slot-counter" id="m2-counter">0 / 5 courses enrolled</div>
+    </div>
+  </div>
+
+  <!-- ══ M3 – RECORDS ══ -->
+  <div id="page-m3" class="page">
+    <div class="page-header">
+      <button class="back-btn" onclick="showPage('dashboard')">← Back</button>
+      <h2>Student Record Data Management</h2>
+      <span class="badge">Module 3</span>
+    </div>
+    <div class="tabs">
+      <div class="tab active" onclick="m3Tab(this,'records')">Student Records</div>
+      <div class="tab" onclick="m3Tab(this,'events')">Event Analysis</div>
+    </div>
+    <div id="m3-records">
+      <table>
+        <thead><tr><th>Name</th><th>Age</th><th>Grades</th><th>Average</th></tr></thead>
+        <tbody id="m3-tbody"></tbody>
+      </table>
+    </div>
+    <div id="m3-events" style="display:none">
+      <div class="venn-wrap" id="m3-venn"></div>
+    </div>
+  </div>
+
+  <!-- ══ M4 – SORT & SEARCH ══ -->
+  <div id="page-m4" class="page">
+    <div class="page-header">
+      <button class="back-btn" onclick="showPage('dashboard')">← Back</button>
+      <h2>Sorting and Searching Student IDs</h2>
+      <span class="badge">Module 4</span>
+    </div>
+    <div class="algo-box">
+      <h4>Original IDs</h4>
+      <div class="ids-grid" id="m4-original"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem">
+      <div class="algo-box">
+        <h4>🫧 Bubble Sort</h4>
+        <div class="ids-grid" id="m4-bubble"></div>
+      </div>
+      <div class="algo-box">
+        <h4>✅ Selection Sort</h4>
+        <div class="ids-grid" id="m4-selection"></div>
+      </div>
+    </div>
+    <div class="form-panel" style="margin-top:1.5rem">
+      <div class="form-row">
+        <label>Search for Student ID</label>
+        <input type="number" id="m4-target" placeholder="e.g. 108"/>
+      </div>
+      <button class="btn" onclick="m4Search()">Search</button>
+    </div>
+    <div id="m4-result" class="result-panel" style="display:none;margin-top:1.2rem">
+      <h4>Search Results</h4>
+      <div class="kv"><span class="k">Linear Search</span><span class="v" id="m4r-linear"></span></div>
+      <div class="kv"><span class="k">Binary Search</span><span class="v" id="m4r-binary"></span></div>
+    </div>
+  </div>
+
+  <!-- ══ M5 – FEE ══ -->
+  <div id="page-m5" class="page">
+    <div class="page-header">
+      <button class="back-btn" onclick="showPage('dashboard')">← Back</button>
+      <h2>Student Fee Calculation</h2>
+      <span class="badge">Module 5</span>
+    </div>
+    <div class="form-panel">
+      <div class="form-row">
+        <label>Tuition Fee (₹) *</label>
+        <input type="number" id="m5-tuition" placeholder="e.g. 50000" min="0"/>
+      </div>
+      <div class="form-row">
+        <label>Hostel Fee (₹) — optional</label>
+        <input type="number" id="m5-hostel" placeholder="Leave blank if not applicable" min="0"/>
+      </div>
+      <div class="form-row">
+        <label>Transportation Fee (₹) — optional</label>
+        <input type="number" id="m5-transport" placeholder="Leave blank if not applicable" min="0"/>
+      </div>
+      <button class="btn" onclick="m5Calc()">Calculate Total</button>
+    </div>
+    <div id="m5-err" class="notice error" style="display:none;margin-top:1rem"></div>
+    <div id="m5-result" class="fee-breakdown" style="display:none">
+      <h4 style="font-family:var(--font-head);font-size:.85rem;color:var(--muted);margin-bottom:1rem">Fee Summary</h4>
+      <div class="fee-row"><span>Tuition Fee</span><span id="m5r-tuition"></span></div>
+      <div class="fee-row"><span>Hostel Fee</span><span id="m5r-hostel"></span></div>
+      <div class="fee-row"><span>Transportation Fee</span><span id="m5r-transport"></span></div>
+      <div class="fee-row" style="padding-top:.75rem">
+        <span style="font-family:var(--font-head);font-weight:700">Total Fee</span>
+        <span class="fee-total" id="m5r-total"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ M6 – FILE HANDLING ══ -->
+  <div id="page-m6" class="page">
+    <div class="page-header">
+      <button class="back-btn" onclick="showPage('dashboard')">← Back</button>
+      <h2>File Handling — Academic Records</h2>
+      <span class="badge">Module 6</span>
+    </div>
+    <div class="notice info">Simulates writing to and reading from <code>student_records.txt</code></div>
+    <div class="file-viz">
+      <div class="file-header">
+        <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+        <span style="margin-left:.5rem">student_records.txt</span>
+      </div>
+      <div class="file-content">
+        <div class="comment"># ID,Name,Marks</div>
+        <div>101, Arjun, 85</div>
+        <div>102, Meera, 92</div>
+        <div>103, Ravi,  76</div>
+        <div>104, Anita, 89</div>
+      </div>
+    </div>
+    <div class="stat-cards">
+      <div class="stat-card"><div class="sv">4</div><div class="sk">Total Students</div></div>
+      <div class="stat-card"><div class="sv">85.5</div><div class="sk">Average Marks</div></div>
+      <div class="stat-card"><div class="sv" style="color:var(--accent3)">Meera</div><div class="sk">Top Student (92)</div></div>
+    </div>
+    <div id="m6-download" style="margin-top:1.5rem">
+      <button class="btn btn-green" onclick="m6Download()">⬇ Download student_records.txt</button>
+    </div>
+  </div>
+
+  <!-- ══ M7 – DIRECTORY ══ -->
+  <div id="page-m7" class="page">
+    <div class="page-header">
+      <button class="back-btn" onclick="showPage('dashboard')">← Back</button>
+      <h2>Directory Scanning &amp; Exception Handling</h2>
+      <span class="badge">Module 7</span>
+    </div>
+    <div class="form-panel">
+      <div class="notice warn">Enter a simulated directory path (demo — no real filesystem access).</div>
+      <div class="form-row">
+        <label>Directory Path</label>
+        <input type="text" id="m7-path" placeholder="e.g. Projects/  or  /invalid/path"/>
+      </div>
+      <button class="btn" onclick="m7Scan()">Scan Directory</button>
+    </div>
+    <div id="m7-result" style="margin-top:1.5rem;display:none">
+      <div class="dir-tree" id="m7-tree"></div>
+    </div>
+  </div>
+
+  <!-- ══ M8 – ANALYTICS ══ -->
+  <div id="page-m8" class="page">
+    <div class="page-header">
+      <button class="back-btn" onclick="showPage('dashboard')">← Back</button>
+      <h2>Student Performance Analytics</h2>
+      <span class="badge">Module 8</span>
+    </div>
+    <div class="notice info">Using built-in JS math (mirrors NumPy/Pandas logic) · Chart.js for visualisations</div>
+    <div class="analytics-stats" id="m8-stats"></div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <h4>Average Scores per Subject</h4>
+        <canvas id="chart-avg"></canvas>
+      </div>
+      <div class="chart-card">
+        <h4>Student Performance Comparison</h4>
+        <canvas id="chart-students"></canvas>
+      </div>
+    </div>
+    <div style="margin-top:1.5rem">
+      <h4 style="font-family:var(--font-head);font-size:.9rem;margin-bottom:1rem">Top Performers</h4>
+      <div id="m8-top" style="display:flex;gap:.75rem;flex-wrap:wrap"></div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+/* ════════════════════════════════════════════
+   NAVIGATION
+════════════════════════════════════════════ */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick').includes("'" + id + "'")) n.classList.add('active');
+  });
+  if (id === 'm3') m3Init();
+  if (id === 'm4') m4Init();
+  if (id === 'm8') m8Init();
+}
+
+/* ════════════════════════════════════════════
+   M1 – Grade Evaluation
+════════════════════════════════════════════ */
+function m1Evaluate() {
+  const name  = document.getElementById('m1-name').value.trim();
+  const score = parseFloat(document.getElementById('m1-score').value);
+  const err   = document.getElementById('m1-err');
+  const res   = document.getElementById('m1-result');
+  err.style.display = 'none'; res.style.display = 'none';
+
+  if (!name) { err.textContent = 'Please enter the student name.'; err.style.display='block'; return; }
+  if (isNaN(score) || score < 0 || score > 100) {
+    err.textContent = 'Score must be a number between 0 and 100.'; err.style.display='block'; return;
+  }
+
+  let grade, remark;
+  if      (score >= 90) { grade='A'; remark='Excellent'; }
+  else if (score >= 75) { grade='B'; remark='Very Good'; }
+  else if (score >= 60) { grade='C'; remark='Good'; }
+  else if (score >= 40) { grade='D'; remark='Average'; }
+  else                  { grade='F'; remark='Needs Improvement'; }
+
+  document.getElementById('m1r-name').textContent  = name;
+  document.getElementById('m1r-score').textContent = score;
+  document.getElementById('m1r-remark').textContent = remark;
+  const badge = document.getElementById('m1r-grade-badge');
+  badge.textContent  = grade;
+  badge.className    = 'grade-badge grade-' + grade;
+  res.style.display  = 'block';
+}
+
+/* ════════════════════════════════════════════
+   M2 – Course Enrollment
+════════════════════════════════════════════ */
+let m2Courses = [];
+function m2Add() {
+  const cname   = document.getElementById('m2-course').value.trim();
+  const cred    = document.getElementById('m2-credits').value.trim();
+  const notice  = document.getElementById('m2-notice');
+  notice.style.display = 'none';
+
+  if (m2Courses.length >= 5) {
+    notice.textContent = '⚠ Maximum course limit of 5 reached!'; notice.style.display='block'; return;
+  }
+  if (!cname) {
+    notice.textContent = '⚠ Course name cannot be empty. Skipping...'; notice.style.display='block'; return;
+  }
+  const c = parseInt(cred);
+  if (isNaN(c) || c <= 0) {
+    notice.textContent = '⚠ Credit value must be a positive integer. Skipping...'; notice.style.display='block'; return;
+  }
+  m2Courses.push({ name: cname, credits: c });
+  document.getElementById('m2-course').value  = '';
+  document.getElementById('m2-credits').value = '';
+  m2Render();
+}
+function m2Render() {
+  const list = document.getElementById('m2-list');
+  list.innerHTML = m2Courses.map((c,i) =>
+    `<div class="course-row">
+      <span class="c-name">📘 ${c.name}</span>
+      <span class="c-cred">${c.credits} credits</span>
+      <button class="remove" onclick="m2Remove(${i})">✕</button>
+    </div>`
+  ).join('');
+  document.getElementById('m2-bar').style.width = (m2Courses.length/5*100)+'%';
+  document.getElementById('m2-counter').textContent = m2Courses.length+' / 5 courses enrolled';
+}
+function m2Remove(i) { m2Courses.splice(i,1); m2Render(); }
+function m2Reset()   { m2Courses=[]; m2Render(); document.getElementById('m2-notice').style.display='none'; }
+
+/* ════════════════════════════════════════════
+   M3 – Student Records & Event Sets
+════════════════════════════════════════════ */
+const m3Students = [
+  { name:'Priya', age:20, grades:[85,90,78] },
+  { name:'Rahul', age:21, grades:[72,88,91] },
+  { name:'Anita', age:19, grades:[95,89,92] }
+];
+const eventA = new Set(['Priya','Rahul','Anita','Kiran']);
+const eventB = new Set(['Rahul','Anita','Sneha']);
+
+function m3Init() {
+  // Records table
+  const tbody = document.getElementById('m3-tbody');
+  tbody.innerHTML = m3Students.map(s => {
+    const avg = (s.grades.reduce((a,b)=>a+b,0)/s.grades.length).toFixed(2);
+    return `<tr>
+      <td>${s.name}</td><td>${s.age}</td>
+      <td>${s.grades.map(g=>`<span class="badge-pill">${g}</span>`).join(' ')}</td>
+      <td><strong>${avg}</strong></td>
+    </tr>`;
+  }).join('');
+
+  // Venn
+  const common = [...eventA].filter(x=>eventB.has(x));
+  const onlyA  = [...eventA].filter(x=>!eventB.has(x));
+  const all    = [...new Set([...eventA,...eventB])];
+
+  document.getElementById('m3-venn').innerHTML = `
+    <div class="event-box">
+      <h4>🔵 Event A</h4>
+      ${[...eventA].map(p=>`<span class="participant">${p}</span>`).join('')}
+    </div>
+    <div class="event-box">
+      <h4>🟣 Event B</h4>
+      ${[...eventB].map(p=>`<span class="participant">${p}</span>`).join('')}
+    </div>
+    <div class="event-box">
+      <h4>⚡ Common (A ∩ B)</h4>
+      ${common.map(p=>`<span class="participant common">${p}</span>`).join('')}
+    </div>
+    <div class="event-box">
+      <h4>🌐 All (A ∪ B)</h4>
+      ${all.map(p=>`<span class="participant">${p}</span>`).join('')}
+    </div>
+    <div class="event-box">
+      <h4>🟢 Only Event A (A − B)</h4>
+      ${onlyA.map(p=>`<span class="participant only-a">${p}</span>`).join('')}
+    </div>
+  `;
+}
+function m3Tab(el, tab) {
+  document.querySelectorAll('#page-m3 .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('m3-records').style.display = tab==='records' ? 'block' : 'none';
+  document.getElementById('m3-events').style.display  = tab==='events'  ? 'block' : 'none';
+}
+
+/* ════════════════════════════════════════════
+   M4 – Sort & Search
+════════════════════════════════════════════ */
+function bubbleSort(a) {
+  a=[...a]; const n=a.length;
+  for(let i=0;i<n;i++) for(let j=0;j<n-i-1;j++) if(a[j]>a[j+1])[a[j],a[j+1]]=[a[j+1],a[j]];
+  return a;
+}
+function selectionSort(a) {
+  a=[...a]; const n=a.length;
+  for(let i=0;i<n;i++){
+    let m=i;
+    for(let j=i+1;j<n;j++) if(a[j]<a[m]) m=j;
+    [a[i],a[m]]=[a[m],a[i]];
+  }
+  return a;
+}
+function linearSearch(a,t)  { return a.indexOf(t); }
+function binarySearch(a,t)  {
+  let lo=0, hi=a.length-1;
+  while(lo<=hi){ const m=(lo+hi)>>1; if(a[m]===t) return m; a[m]<t?lo=m+1:hi=m-1; }
+  return -1;
+}
+let m4Bubble, m4Selection;
+const m4Original = [105,102,110,108,101,115];
+
+function m4Init() {
+  m4Bubble    = bubbleSort(m4Original);
+  m4Selection = selectionSort(m4Original);
+  const render = (arr, id, hi=-1) =>
+    arr.map((v,i)=>`<div class="id-chip ${i===hi?'highlight':''}">${v}</div>`).join('');
+  document.getElementById('m4-original').innerHTML  = render(m4Original);
+  document.getElementById('m4-bubble').innerHTML    = render(m4Bubble);
+  document.getElementById('m4-selection').innerHTML = render(m4Selection);
+}
+function m4Search() {
+  const t   = parseInt(document.getElementById('m4-target').value);
+  const res = document.getElementById('m4-result');
+  if (isNaN(t)) { res.style.display='none'; return; }
+  const li  = linearSearch(m4Bubble, t);
+  const bi  = binarySearch(m4Bubble, t);
+  document.getElementById('m4r-linear').textContent = li>=0 ? `ID ${t} found at index ${li}` : `ID ${t} not found`;
+  document.getElementById('m4r-binary').textContent = bi>=0 ? `ID ${t} found at index ${bi}` : `ID ${t} not found`;
+  res.style.display='block';
+  // highlight chips
+  document.getElementById('m4-bubble').innerHTML =
+    m4Bubble.map((v,i)=>`<div class="id-chip ${i===li?'highlight':''}">${v}</div>`).join('');
+}
+
+/* ════════════════════════════════════════════
+   M5 – Fee Calculation
+════════════════════════════════════════════ */
+function m5Calc() {
+  const t  = parseFloat(document.getElementById('m5-tuition').value)||0;
+  const h  = parseFloat(document.getElementById('m5-hostel').value)||0;
+  const tr = parseFloat(document.getElementById('m5-transport').value)||0;
+  const err = document.getElementById('m5-err');
+  err.style.display='none';
+  if (t<=0) { err.textContent='Tuition fee is required and must be positive.'; err.style.display='block'; return; }
+  const fmt = v => '₹' + v.toLocaleString('en-IN', {minimumFractionDigits:2});
+  document.getElementById('m5r-tuition').textContent   = fmt(t);
+  document.getElementById('m5r-hostel').textContent    = fmt(h);
+  document.getElementById('m5r-transport').textContent = fmt(tr);
+  document.getElementById('m5r-total').textContent     = fmt(t+h+tr);
+  document.getElementById('m5-result').style.display   = 'block';
+}
+
+/* ════════════════════════════════════════════
+   M6 – File Download
+════════════════════════════════════════════ */
+function m6Download() {
+  const content = "ID,Name,Marks\n101,Arjun,85\n102,Meera,92\n103,Ravi,76\n104,Anita,89\n";
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type:'text/plain'}));
+  a.download = 'student_records.txt'; a.click();
+}
+
+/* ════════════════════════════════════════════
+   M7 – Directory Scanner
+════════════════════════════════════════════ */
+const m7Demo = {
+  'Projects': {
+    'Student1': { files: ['report.docx','notes.pdf'] },
+    'Student2': { files: ['code.py','README.md'] },
+    'EmptyFolder': { files: [] }
+  }
+};
+function m7Scan() {
+  const path = document.getElementById('m7-path').value.trim();
+  const tree = document.getElementById('m7-tree');
+  document.getElementById('m7-result').style.display='block';
+
+  if (!path || path.startsWith('/invalid') || path.startsWith('/bad')) {
+    tree.innerHTML = `<span style="color:var(--danger)">⛔ FileNotFoundError: Invalid directory path: ${path}</span>`;
+    return;
+  }
+
+  // simulate scan
+  let html = `<div class="dir-folder">📁 ${path || 'Projects'}/</div>`;
+  const folders = m7Demo['Projects'];
+  for (const [folder, data] of Object.entries(folders)) {
+    html += `<div class="dir-indent dir-folder">📁 ${folder}/</div>`;
+    if (data.files.length === 0) {
+      html += `<div class="dir-indent dir-indent dir-empty">  ⚠ Custom Error: Empty folder detected: ${folder}</div>`;
+    } else {
+      data.files.forEach(f => {
+        html += `<div class="dir-indent dir-indent dir-file">  📄 ${f}</div>`;
+      });
+    }
+  }
+  tree.innerHTML = html;
+}
+
+/* ════════════════════════════════════════════
+   M8 – Analytics + Charts
+════════════════════════════════════════════ */
+const m8Data = [
+  { name:'Arjun', math:88, science:76, english:82 },
+  { name:'Meera', math:95, science:89, english:91 },
+  { name:'Ravi',  math:72, science:80, english:68 },
+  { name:'Anita', math:85, science:93, english:87 },
+  { name:'Kiran', math:78, science:70, english:75 },
+];
+let m8Charts = {};
+function m8Init() {
+  const mean = arr => arr.reduce((a,b)=>a+b,0)/arr.length;
+  const std  = arr => { const m=mean(arr); return Math.sqrt(arr.map(x=>(x-m)**2).reduce((a,b)=>a+b,0)/arr.length); };
+
+  const maths   = m8Data.map(s=>s.math);
+  const science = m8Data.map(s=>s.science);
+  const english = m8Data.map(s=>s.english);
+
+  // Stats
+  document.getElementById('m8-stats').innerHTML = [
+    { label:'Math Mean',    val:mean(maths).toFixed(1),   color:'var(--accent)' },
+    { label:'Science Mean', val:mean(science).toFixed(1), color:'var(--accent3)' },
+    { label:'English Mean', val:mean(english).toFixed(1), color:'var(--warn)' },
+    { label:'Math Std Dev',    val:std(maths).toFixed(2),   color:'var(--accent)' },
+    { label:'Science Std Dev', val:std(science).toFixed(2), color:'var(--accent3)' },
+    { label:'English Std Dev', val:std(english).toFixed(2), color:'var(--warn)' },
+  ].map(s=>`<div class="a-stat">
+    <div class="label">${s.label}</div>
+    <div class="val" style="color:${s.color}">${s.val}</div>
+  </div>`).join('');
+
+  // Top performers
+  const topMath    = m8Data.reduce((a,b)=>b.math>a.math?b:a).name;
+  const topSci     = m8Data.reduce((a,b)=>b.science>a.science?b:a).name;
+  const topEng     = m8Data.reduce((a,b)=>b.english>a.english?b:a).name;
+  document.getElementById('m8-top').innerHTML =
+    `<span class="badge-pill">📐 Math: ${topMath}</span>
+     <span class="badge-pill" style="color:var(--accent3);border-color:rgba(16,185,129,.2)">🔬 Science: ${topSci}</span>
+     <span class="badge-pill" style="color:var(--warn);border-color:rgba(245,158,11,.2)">📖 English: ${topEng}</span>`;
+
+  // Charts
+  if (m8Charts.avg) { m8Charts.avg.destroy(); m8Charts.stu.destroy(); }
+
+  const chartOpts = {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#e2e8f0', font: { family: 'DM Mono' } } } },
+    scales: {
+      x: { ticks: { color: '#64748b' }, grid: { color: '#1f2d45' } },
+      y: { ticks: { color: '#64748b' }, grid: { color: '#1f2d45' }, min: 0, max: 100 }
+    }
+  };
+
+  m8Charts.avg = new Chart(document.getElementById('chart-avg'), {
+    type: 'bar',
+    data: {
+      labels: ['Math','Science','English'],
+      datasets: [{
+        label: 'Average Score',
+        data: [mean(maths).toFixed(1), mean(science).toFixed(1), mean(english).toFixed(1)],
+        backgroundColor: ['rgba(0,212,255,.6)','rgba(16,185,129,.6)','rgba(245,158,11,.6)'],
+        borderColor:     ['#00d4ff','#10b981','#f59e0b'],
+        borderWidth: 2, borderRadius: 6,
+      }]
+    },
+    options: { ...chartOpts }
+  });
+
+  m8Charts.stu = new Chart(document.getElementById('chart-students'), {
+    type: 'bar',
+    data: {
+      labels: m8Data.map(s=>s.name),
+      datasets: [
+        { label:'Math',    data:maths,   backgroundColor:'rgba(0,212,255,.6)',   borderColor:'#00d4ff', borderWidth:2, borderRadius:4 },
+        { label:'Science', data:science, backgroundColor:'rgba(16,185,129,.6)',  borderColor:'#10b981', borderWidth:2, borderRadius:4 },
+        { label:'English', data:english, backgroundColor:'rgba(245,158,11,.6)',  borderColor:'#f59e0b', borderWidth:2, borderRadius:4 },
+      ]
+    },
+    options: { ...chartOpts }
+  });
+}
+
+/* init */
+m2Render();
+</script>
+</body>
+</html>
